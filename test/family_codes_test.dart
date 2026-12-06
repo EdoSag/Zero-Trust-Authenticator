@@ -591,7 +591,9 @@ void main() {
     expect(find.text('family@example.com · Shared by Dana'), findsOneWidget);
     await tester.tap(find.byKey(const Key('pick-nf')));
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    // A code in its last seconds waits for the next one before it goes.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
     expect(bridge.answers.single.$1, isNotNull);
     expect(bridge.answers.single.$1, hasLength(6));
     expect(repo.accounts, isEmpty);
