@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/incoming_links.dart';
 import '../data/accounts_store.dart';
+import '../data/family_codes.dart';
 import '../l10n/l10n.dart';
 import '../model/account.dart';
 import '../otp/otpauth.dart';
@@ -11,6 +12,7 @@ import 'account_tile.dart';
 import 'adding.dart';
 import 'common.dart';
 import 'edit_account_page.dart';
+import 'family_sharing.dart';
 import 'groups_page.dart';
 import 'import_page.dart';
 import 'settings_page.dart';
@@ -189,6 +191,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _openMenu(Account account) {
     final l = context.l10n;
     final repo = ref.read(accountsRepositoryProvider);
+    final shared = ref.read(sharedAccountsProvider).containsKey(account.id);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -251,6 +254,20 @@ class _HomePageState extends ConsumerState<HomePage> {
                   l.showQr,
                   () => showAccountQr(context, account),
                 ),
+                if (shared)
+                  option(
+                    'menu-stop-sharing',
+                    Icons.family_restroom,
+                    l.stopSharingFamily,
+                    () => stopSharingWithFamily(context, ref, account),
+                  )
+                else if (account.timeBased)
+                  option(
+                    'menu-share-family',
+                    Icons.family_restroom,
+                    l.shareWithFamily,
+                    () => shareWithFamily(context, ref, account),
+                  ),
                 option(
                   'menu-trash',
                   Icons.delete_outline,
@@ -288,6 +305,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     final theme = Theme.of(context);
     final accounts = ref.watch(accountsProvider);
     final groups = ref.watch(groupsProvider).value ?? const <AccountGroup>[];
+    final family = ref.watch(familyAccountsProvider);
+    final shared = ref.watch(sharedAccountsProvider);
     final query = _searching ? _search.text.trim().toLowerCase() : '';
     // A group deleted on another device: back to everything.
     final groupId = groups.any((g) => g.id == _groupId) ? _groupId : null;
@@ -301,7 +320,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       ),
       data: (all) {
-        if (all.isEmpty) return _Empty(onAdd: _openAdd);
+        if (all.isEmpty && family.isEmpty) return _Empty(onAdd: _openAdd);
         final shown = [
           for (final a in all)
             if ((groupId == null || a.groupId == groupId) &&
@@ -311,6 +330,44 @@ class _HomePageState extends ConsumerState<HomePage> {
                     a.note.toLowerCase().contains(query)))
               a,
         ];
+        // The family's codes come after the account's own, under their
+        // circle's name. They belong to no group of this account.
+        final rows = <Widget>[
+          for (final a in shown)
+            AccountTile(
+              key: ValueKey(a.id),
+              account: a,
+              shared: shared.containsKey(a.id),
+              onMenu: () => _openMenu(a),
+            ),
+        ];
+        if (groupId == null) {
+          String? circle;
+          for (final a in family) {
+            if (query.isNotEmpty &&
+                !a.issuer.toLowerCase().contains(query) &&
+                !a.name.toLowerCase().contains(query)) {
+              continue;
+            }
+            final origin = a.family!;
+            if (origin.spaceId != circle) {
+              circle = origin.spaceId;
+              rows.add(
+                _FamilyHeader(
+                  key: Key('family-header-${origin.spaceId}'),
+                  name: familyCircleName(context, origin),
+                ),
+              );
+            }
+            rows.add(
+              AccountTile(
+                key: ValueKey('family-${origin.spaceId}-${a.id}'),
+                account: a,
+                onMenu: () => openFamilyCodeMenu(context, ref, a),
+              ),
+            );
+          }
+        }
         return Column(
           children: [
             if (groups.isNotEmpty)
@@ -320,7 +377,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 onSelected: (id) => setState(() => _groupId = id),
               ),
             Expanded(
-              child: shown.isEmpty
+              child: rows.isEmpty
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(32, 32, 32, 112),
@@ -334,14 +391,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                     )
                   : ListView.separated(
                       padding: const EdgeInsets.only(bottom: 96),
-                      itemCount: shown.length,
-                      separatorBuilder: (_, _) =>
-                          const Divider(height: 1, indent: 72),
-                      itemBuilder: (_, i) => AccountTile(
-                        key: ValueKey(shown[i].id),
-                        account: shown[i],
-                        onMenu: () => _openMenu(shown[i]),
-                      ),
+                      itemCount: rows.length,
+                      separatorBuilder: (_, i) =>
+                          rows[i] is _FamilyHeader ||
+                              rows[i + 1] is _FamilyHeader
+                          ? const SizedBox.shrink()
+                          : const Divider(height: 1, indent: 72),
+                      itemBuilder: (_, i) => rows[i],
                     ),
             ),
           ],
@@ -442,6 +498,42 @@ class _GroupChips extends StatelessWidget {
             onPressed: () => Navigator.of(
               context,
             ).push(MaterialPageRoute<void>(builder: (_) => const GroupsPage())),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The line above the codes a family circle shares: "Shared in Sagron
+/// family".
+class _FamilyHeader extends StatelessWidget {
+  const _FamilyHeader({super.key, required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 20, 16, 4),
+      child: Row(
+        children: [
+          Icon(
+            Icons.family_restroom,
+            size: 18,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              context.l10n.familyCodesHeader(name),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
+            ),
           ),
         ],
       ),

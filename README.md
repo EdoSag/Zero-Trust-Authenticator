@@ -34,6 +34,13 @@ Part of the [Zero-Trust suite](https://zerotrust.bz).
 - **Groups:** put accounts in groups ("Work", "Games") from an account's
   menu, filter the list by group, and rename, reorder or delete groups in
   Settings. Deleting a group keeps its accounts.
+- **Share with family:** share a code with your ZT Family circle from an
+  account's menu (the streaming service everyone at home signs in to).
+  Every member's ZT Authenticator shows it under the circle's name and makes
+  the same codes, in the list, through ZT Keyboard and through autofill.
+  Only the name, the key and where the code belongs are shared, sealed with
+  the circle's key; your note and recovery codes stay yours. Stop sharing
+  from the same menu. Members and invites are managed in ZT Family.
 - **Next code:** in a code's last five seconds the one that follows is
   shown under it.
 - **Clock check** (Settings): codes are made from the time, so a phone

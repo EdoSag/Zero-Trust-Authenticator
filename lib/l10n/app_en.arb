@@ -319,5 +319,89 @@
     }
   },
   "clockUnknown": "Couldn't check the clock. Check your connection and try again.",
-  "ok": "OK"
+  "ok": "OK",
+  "shareWithFamily": "Share with family",
+  "stopSharingFamily": "Stop sharing with family",
+  "sharedWithFamily": "Shared with family",
+  "familyCircleUnnamed": "Family circle",
+  "familyCodesHeader": "Shared in {circle}",
+  "@familyCodesHeader": {
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedByName": "Shared by {name}",
+  "@sharedByName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedByMember": "Shared by a family member",
+  "shareFamilyTitle": "Share {name} with your family?",
+  "@shareFamilyTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFamilyBody": "Everyone in {circle} will see this code in their ZT Authenticator and can sign in with it. Your note and recovery codes stay with you.",
+  "@shareFamilyBody": {
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFamilyMembers": "In this circle: {names}",
+  "@shareFamilyMembers": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFamilyPick": "Share with",
+  "share": "Share",
+  "sharedWith": "Shared with {circle}",
+  "@sharedWith": {
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      }
+    }
+  },
+  "noFamilyTitle": "No family circle yet",
+  "noFamilyBody": "Create a family circle in ZT Family, or join one, with this same account. Then you can share a code with it from here.",
+  "noFamilyLocalBody": "Sharing needs a Zero-Trust account. Your codes are kept on this phone only.",
+  "getFamilyApp": "Get ZT Family",
+  "stopSharingTitle": "Stop sharing {name}?",
+  "@stopSharingTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stopSharingBody": "It will disappear from your family's phones. Someone who already saw the key may have kept it: to be sure, set up two-step sign-in again at the service.",
+  "stopSharing": "Stop sharing",
+  "stoppedSharing": "No longer shared",
+  "cantShareCounter": "Codes that use a counter can't be shared: every phone would move the counter on its own.",
+  "removeFromFamily": "Remove from family",
+  "removeFromFamilyTitle": "Remove {name} from the family?",
+  "@removeFromFamilyTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromFamilyBody": "It will disappear from every phone in the circle. The person who shared it keeps it in their own list.",
+  "remove": "Remove",
+  "familyCodeWhoRemoves": "Only the person who shared this code, or an owner of the circle, can remove it.",
+  "couldNotShare": "Couldn't reach your family circle. Try again."
 }

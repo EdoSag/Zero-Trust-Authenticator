@@ -24,6 +24,7 @@ class Account {
     this.order = 0,
     this.createdAt,
     this.trashedAt,
+    this.family,
   });
 
   final String id;
@@ -64,6 +65,10 @@ class Account {
 
   /// When it was moved to the trash, or null.
   final DateTime? trashedAt;
+
+  /// Set on a code someone else shares with a family circle: it lives in
+  /// the circle, not in this account's own list, and is never saved here.
+  final FamilyOrigin? family;
 
   bool get trashed => trashedAt != null;
   bool get timeBased => type != OtpType.hotp;
@@ -149,6 +154,7 @@ class Account {
     order: order ?? this.order,
     createdAt: createdAt,
     trashedAt: trashedAt != null ? trashedAt() : this.trashedAt,
+    family: family,
   );
 
   /// Every field, with null for a cleared one (see `ZtCollection.encode`).
@@ -203,6 +209,28 @@ class Account {
 
   static DateTime? _date(Object? v) =>
       v is String ? DateTime.tryParse(v)?.toLocal() : null;
+}
+
+/// Where a family code comes from: the circle it is shared with and who
+/// shared it.
+class FamilyOrigin {
+  const FamilyOrigin({
+    required this.spaceId,
+    this.circleName = '',
+    this.sharedBy = '',
+    this.sharedByName = '',
+  });
+
+  final String spaceId;
+
+  /// The circle's name as ZT Family keeps it ('' until it has synced).
+  final String circleName;
+
+  /// The member who shared it (user id), as the item says.
+  final String sharedBy;
+
+  /// Their name in the circle ('' when they are no longer a member).
+  final String sharedByName;
 }
 
 /// A named group of accounts ("Work", "Games").
