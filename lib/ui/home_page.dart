@@ -67,6 +67,22 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (action == 'scan' && mounted) await scanAndAdd(context, ref);
   }
 
+  void _reconcileFamily() {
+    final circles = ref.read(familyCirclesProvider).value;
+    final accounts = ref.read(allAccountsProvider).value;
+    if (circles == null || accounts == null) return;
+    final shared = {
+      for (final c in circles)
+        for (final code in c.codes) code.id,
+    };
+    final mine = [
+      for (final a in accounts)
+        if (shared.contains(a.id)) a,
+    ];
+    if (mine.isEmpty) return;
+    ref.read(familyCodesProvider).reconcile(mine).ignore();
+  }
+
   @override
   void dispose() {
     _lifecycle.dispose();
@@ -301,6 +317,10 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // A shared account changed or trashed while its circle was closed (or
+    // on another phone): the circle's copy catches up once both are here.
+    ref.listen(familyCirclesProvider, (_, _) => _reconcileFamily());
+    ref.listen(allAccountsProvider, (_, _) => _reconcileFamily());
     final l = context.l10n;
     final theme = Theme.of(context);
     final accounts = ref.watch(accountsProvider);

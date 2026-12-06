@@ -217,13 +217,23 @@ final familyAccountsProvider = Provider<List<Account>>((ref) {
   ];
 });
 
+/// Whether the family circles are still being opened: until they are,
+/// nobody can tell which codes the family shares.
+final familyLoadingProvider = Provider<bool>((ref) {
+  if (ref.watch(vaultControllerProvider) is! VaultUnlocked) return false;
+  if (ref.watch(ztFamilySpacesProvider.select((s) => s.loading))) return true;
+  final circles = ref.watch(familyCirclesProvider);
+  return !circles.hasValue && !circles.hasError;
+});
+
 /// Every code this phone can hand to a keyboard or to autofill: the
-/// account's own, then the family's.
-final codeSourcesProvider = Provider<AsyncValue<List<Account>>>(
-  (ref) => ref
-      .watch(accountsProvider)
-      .whenData((own) => [...own, ...ref.watch(familyAccountsProvider)]),
-);
+/// account's own, then the family's. Loading until both are known, so a
+/// code is never picked by itself from half the list.
+final codeSourcesProvider = Provider<AsyncValue<List<Account>>>((ref) {
+  final own = ref.watch(accountsProvider);
+  if (ref.watch(familyLoadingProvider)) return const AsyncLoading();
+  return own.whenData((own) => [...own, ...ref.watch(familyAccountsProvider)]);
+});
 
 final familyCodesProvider = Provider<FamilyCodes>((ref) => FamilyCodes(ref));
 
@@ -283,6 +293,18 @@ class FamilyCodes {
       changed = true;
     }
     if (changed) _ref.read(familyRevisionProvider.notifier).bump();
+  }
+
+  /// Brings the circles in step with this account's own [accounts]: a
+  /// shared account that was changed, trashed or deleted while its circle
+  /// could not be reached (not open yet, another phone) is caught up here,
+  /// each time the circles or the accounts load.
+  Future<void> reconcile(List<Account> accounts) async {
+    final circles = _circles;
+    if (circles.isEmpty) return;
+    for (final account in accounts) {
+      await accountSaved(account);
+    }
   }
 
   /// Called after one of this account's own accounts was saved: a shared

@@ -220,6 +220,13 @@ class FakeFamilyCodes extends FamilyCodes {
         );
   }
 
+  /// Every account the home screen asked to bring in step.
+  final reconciled = <String>[];
+
+  @override
+  Future<void> reconcile(List<Account> accounts) async =>
+      reconciled.addAll([for (final a in accounts) a.id]);
+
   @override
   Future<void> accountSaved(Account account) async {}
 }
@@ -279,6 +286,9 @@ Widget app(
         (ref) async => ref.watch(testCirclesProvider),
       ),
       familyMyUserIdProvider.overrideWithValue(testMe),
+      familyLoadingProvider.overrideWith(
+        (ref) => !ref.watch(familyCirclesProvider).hasValue,
+      ),
       ztLocalVaultOpenProvider.overrideWithValue(false),
       familyCodesProvider.overrideWith(
         (ref) => family = FakeFamilyCodes(ref, ref),

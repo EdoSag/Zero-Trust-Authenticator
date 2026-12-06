@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zerotrust_authenticator/data/accounts_store.dart';
 import 'package:zerotrust_authenticator/data/family_codes.dart';
 import 'package:zerotrust_authenticator/links/code_matcher.dart';
 import 'package:zerotrust_authenticator/model/account.dart';
@@ -443,6 +445,81 @@ void main() {
     expect(family.stopped, [('nf', null)]);
     expect(find.byKey(const Key('shared-nf')), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  test(
+    'caught up after the circle was out of reach: rename, then trash',
+    () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final (a, b, spaceId) = await _family();
+      final container = ProviderContainer(
+        overrides: [
+          ztFamilySharedSpacesProvider.overrideWith((ref) async => a.circles),
+          familyMyUserIdProvider.overrideWithValue(alice),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(ztFamilySpacesProvider, (_, _) {});
+      await container.read(ztFamilySharedSpacesProvider.future);
+      await container.read(ztFamilySpacesProvider.notifier).refresh();
+      final codes = container.read(familyCodesProvider);
+      Future<void> sync() async =>
+          a.circles.sync(await a.circles.open(spaceId));
+
+      await codes.share(netflix, spaceId);
+      await codes.reconcile([netflix.copyWith(issuer: 'Netflix IL'), bank]);
+      await sync();
+      expect((await b.read(spaceId)).codes.single.title, 'Netflix IL');
+      await codes.reconcile([netflix.copyWith(trashedAt: () => testNow)]);
+      await sync();
+      expect((await b.read(spaceId)).codes, isEmpty);
+    },
+  );
+
+  test('the picker waits for the family before it trusts its list', () async {
+    final gate = Completer<List<FamilyCircle>>();
+    final container = ProviderContainer(
+      overrides: [
+        allAccountsProvider.overrideWith((ref) => Stream.value([netflix])),
+        familyCirclesProvider.overrideWith((ref) => gate.future),
+        familyLoadingProvider.overrideWith(
+          (ref) => !ref.watch(familyCirclesProvider).hasValue,
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(codeSourcesProvider, (_, _) {});
+    await container.read(allAccountsProvider.future);
+    expect(container.read(accountsProvider).value, hasLength(1));
+    // My own accounts are in, the family's are not: still loading.
+    expect(container.read(codeSourcesProvider).isLoading, isTrue);
+    expect(container.read(codeSourcesProvider).value, isNull);
+    gate.complete([
+      circleWith([netflix]),
+    ]);
+    await container.read(familyCirclesProvider.future);
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(codeSourcesProvider).value, hasLength(1));
+  });
+
+  testWidgets('home: my own shared accounts are brought in step on load', (
+    tester,
+  ) async {
+    phone(tester);
+    await tester.pumpWidget(
+      app(
+        const HomePage(),
+        accounts: [
+          netflix.copyWith(trashedAt: () => testNow),
+          bank,
+        ],
+        circles: [
+          circleWith([netflix]),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(family.reconciled.toSet(), {'nf'});
   });
 
   testWidgets('share with family: two circles ask which one', (tester) async {

@@ -143,7 +143,8 @@ class AccountsRepository {
     try {
       await change(_ref.read(familyCodesProvider));
     } on Object {
-      // The circle catches up the next time the account is saved.
+      // The circle catches up when the home screen next loads it
+      // (`FamilyCodes.reconcile`).
     }
   }
 
