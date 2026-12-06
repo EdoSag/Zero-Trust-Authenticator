@@ -1,7 +1,7 @@
 name: zerotrust_authenticator
 description: "Zero-Trust Authenticator: sign-in codes for your accounts, end-to-end encrypted and typed for you."
 publish_to: none
-version: 0.4.1+6
+version: 0.5.0+7
 
 environment:
   sdk: ^3.9.0

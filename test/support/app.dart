@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 import 'package:zerotrust_authenticator/app/authenticator_config.dart';
 import 'package:zerotrust_authenticator/data/accounts_store.dart';
+import 'package:zerotrust_authenticator/data/family_codes.dart';
 import 'package:zerotrust_authenticator/l10n/l10n.dart';
 import 'package:zerotrust_authenticator/links/code_matcher.dart';
 import 'package:zerotrust_authenticator/model/account.dart';
@@ -153,7 +154,100 @@ class FakeFiles implements Files {
   }
 }
 
+/// Stands in for the family circles: remembers what was shared and taken
+/// back, and shows it at once like the real thing.
+class FakeFamilyCodes extends FamilyCodes {
+  FakeFamilyCodes(super.ref, this._ref);
+  final Ref _ref;
+
+  /// (account id, space id) of every share.
+  final shared = <(String, String)>[];
+
+  /// (account id, space id or null for every circle) of every removal.
+  final stopped = <(String, String?)>[];
+
+  @override
+  Future<void> share(Account account, String spaceId) async {
+    shared.add((account.id, spaceId));
+    _ref
+        .read(testCirclesProvider.notifier)
+        .change(
+          (circles) => [
+            for (final c in circles)
+              c.spaceId != spaceId
+                  ? c
+                  : FamilyCircle(
+                      spaceId: c.spaceId,
+                      name: c.name,
+                      isAdmin: c.isAdmin,
+                      memberNames: c.memberNames,
+                      codes: [
+                        ...c.codes,
+                        readFamilyCircle(c.spaceId, [
+                          LocalItem(
+                            itemId: familyCodeItemId(account.id),
+                            updatedAt: testNow,
+                            json: familyCodeJson(account, sharedBy: testMe),
+                          ),
+                        ]).codes.single,
+                      ],
+                    ),
+          ],
+        );
+  }
+
+  @override
+  Future<void> stopSharing(String accountId, {String? spaceId}) async {
+    stopped.add((accountId, spaceId));
+    _ref
+        .read(testCirclesProvider.notifier)
+        .change(
+          (circles) => [
+            for (final c in circles)
+              spaceId != null && c.spaceId != spaceId
+                  ? c
+                  : FamilyCircle(
+                      spaceId: c.spaceId,
+                      name: c.name,
+                      isAdmin: c.isAdmin,
+                      memberNames: c.memberNames,
+                      codes: [
+                        for (final code in c.codes)
+                          if (code.id != accountId) code,
+                      ],
+                    ),
+          ],
+        );
+  }
+
+  /// Every account the home screen asked to bring in step.
+  final reconciled = <String>[];
+
+  @override
+  Future<void> reconcile(List<Account> accounts) async =>
+      reconciled.addAll([for (final a in accounts) a.id]);
+
+  @override
+  Future<void> accountSaved(Account account) async {}
+}
+
+/// The signed-in account in the tests' circles.
+const testMe = '00000000-0000-4000-8000-00000000000a';
+
+/// The family circles a test starts with.
+final testCirclesProvider = NotifierProvider<TestCircles, List<FamilyCircle>>(
+  TestCircles.new,
+);
+
+class TestCircles extends Notifier<List<FamilyCircle>> {
+  @override
+  List<FamilyCircle> build() => const [];
+  void change(List<FamilyCircle> Function(List<FamilyCircle>) f) =>
+      state = f(state);
+}
+
 late MemoryRepository repo;
+late FakeFamilyCodes family;
 late FakeBridge bridge;
 late FakeFiles files;
 
@@ -164,6 +258,7 @@ Widget app(
   CodeRequest? request,
   PreferencesStore? prefs,
   ClockCheck? clockCheck,
+  List<FamilyCircle> circles = const [],
 }) {
   bridge = FakeBridge(request: request);
   files = FakeFiles();
@@ -185,6 +280,19 @@ Widget app(
         (ref) => (ref.watch(accountsRepositoryProvider) as MemoryRepository)
             .watchAccounts(),
       ),
+      // The family circles, without a vault or a server.
+      testCirclesProvider.overrideWith(() => _StartCircles(circles)),
+      familyCirclesProvider.overrideWith(
+        (ref) async => ref.watch(testCirclesProvider),
+      ),
+      familyMyUserIdProvider.overrideWithValue(testMe),
+      familyLoadingProvider.overrideWith(
+        (ref) => !ref.watch(familyCirclesProvider).hasValue,
+      ),
+      ztLocalVaultOpenProvider.overrideWithValue(false),
+      familyCodesProvider.overrideWith(
+        (ref) => family = FakeFamilyCodes(ref, ref),
+      ),
       groupsProvider.overrideWith(
         (ref) => (ref.watch(accountsRepositoryProvider) as MemoryRepository)
             .watchGroups(),
@@ -205,11 +313,19 @@ Widget app(
       home: Consumer(
         builder: (context, ref, _) {
           ref.watch(accountsRepositoryProvider);
+          ref.watch(familyCodesProvider);
           return home;
         },
       ),
     ),
   );
+}
+
+class _StartCircles extends TestCircles {
+  _StartCircles(this._start);
+  final List<FamilyCircle> _start;
+  @override
+  List<FamilyCircle> build() => _start;
 }
 
 /// A small real backup file, with few key rounds so tests stay quick.

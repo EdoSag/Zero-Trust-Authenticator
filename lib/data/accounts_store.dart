@@ -7,6 +7,7 @@ import 'package:zero_trust_core/zero_trust_core.dart';
 
 import '../model/account.dart';
 import '../otp/otp.dart';
+import 'family_codes.dart';
 
 /// Accounts and groups are items of the Authenticator app, sealed with its
 /// own key (`app = 'authenticator'`): `kind` account and group. No database
@@ -123,10 +124,29 @@ class AccountsRepository {
   Future<List<AccountGroup>> allGroups() async =>
       groupsCollection.list(await _store);
 
-  Future<void> save(Account account) async =>
-      accountsCollection.save(_sync, await _store, account);
+  Future<void> save(Account account) async {
+    // A family code lives in its circle, never in this account's own list.
+    if (account.family != null) throw ArgumentError.value(account, 'account');
+    await accountsCollection.save(_sync, await _store, account);
+    await _family((f) => f.accountSaved(account));
+  }
 
-  Future<void> deleteForever(String id) => accountsCollection.delete(_sync, id);
+  Future<void> deleteForever(String id) async {
+    await accountsCollection.delete(_sync, id);
+    await _family((f) => f.stopSharing(id));
+  }
+
+  /// Keeps the family circle's copy of a shared account in step. A change
+  /// to the account itself never fails because the circle could not be
+  /// reached.
+  Future<void> _family(Future<void> Function(FamilyCodes) change) async {
+    try {
+      await change(_ref.read(familyCodesProvider));
+    } on Object {
+      // The circle catches up when the home screen next loads it
+      // (`FamilyCodes.reconcile`).
+    }
+  }
 
   Future<void> saveGroup(AccountGroup group) async =>
       groupsCollection.save(_sync, await _store, group);

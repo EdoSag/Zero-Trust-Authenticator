@@ -569,4 +569,110 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get ok => 'OK';
+
+  @override
+  String get shareWithFamily => 'Share with family';
+
+  @override
+  String get stopSharingFamily => 'Stop sharing with family';
+
+  @override
+  String get sharedWithFamily => 'Shared with family';
+
+  @override
+  String get familyCircleUnnamed => 'Family circle';
+
+  @override
+  String familyCodesHeader(String circle) {
+    return 'Shared in $circle';
+  }
+
+  @override
+  String sharedByName(String name) {
+    return 'Shared by $name';
+  }
+
+  @override
+  String get sharedByMember => 'Shared by a family member';
+
+  @override
+  String shareFamilyTitle(String name) {
+    return 'Share $name with your family?';
+  }
+
+  @override
+  String shareFamilyBody(String circle) {
+    return 'Everyone in $circle will see this code in their ZT Authenticator and can sign in with it. Your note and recovery codes stay with you.';
+  }
+
+  @override
+  String shareFamilyMembers(String names) {
+    return 'In this circle: $names';
+  }
+
+  @override
+  String get shareFamilyPick => 'Share with';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String sharedWith(String circle) {
+    return 'Shared with $circle';
+  }
+
+  @override
+  String get noFamilyTitle => 'No family circle yet';
+
+  @override
+  String get noFamilyBody =>
+      'Create a family circle in ZT Family, or join one, with this same account. Then you can share a code with it from here.';
+
+  @override
+  String get noFamilyLocalBody =>
+      'Sharing needs a Zero-Trust account. Your codes are kept on this phone only.';
+
+  @override
+  String get getFamilyApp => 'Get ZT Family';
+
+  @override
+  String stopSharingTitle(String name) {
+    return 'Stop sharing $name?';
+  }
+
+  @override
+  String get stopSharingBody =>
+      'It will disappear from your family\'s phones. Someone who already saw the key may have kept it: to be sure, set up two-step sign-in again at the service.';
+
+  @override
+  String get stopSharing => 'Stop sharing';
+
+  @override
+  String get stoppedSharing => 'No longer shared';
+
+  @override
+  String get cantShareCounter =>
+      'Codes that use a counter can\'t be shared: every phone would move the counter on its own.';
+
+  @override
+  String get removeFromFamily => 'Remove from family';
+
+  @override
+  String removeFromFamilyTitle(String name) {
+    return 'Remove $name from the family?';
+  }
+
+  @override
+  String get removeFromFamilyBody =>
+      'It will disappear from every phone in the circle. The person who shared it keeps it in their own list.';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get familyCodeWhoRemoves =>
+      'Only the person who shared this code, or an owner of the circle, can remove it.';
+
+  @override
+  String get couldNotShare => 'Couldn\'t reach your family circle. Try again.';
 }

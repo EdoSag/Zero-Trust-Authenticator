@@ -1020,6 +1020,174 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'OK'**
   String get ok;
+
+  /// No description provided for @shareWithFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with family'**
+  String get shareWithFamily;
+
+  /// No description provided for @stopSharingFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing with family'**
+  String get stopSharingFamily;
+
+  /// No description provided for @sharedWithFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with family'**
+  String get sharedWithFamily;
+
+  /// No description provided for @familyCircleUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Family circle'**
+  String get familyCircleUnnamed;
+
+  /// No description provided for @familyCodesHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared in {circle}'**
+  String familyCodesHeader(String circle);
+
+  /// No description provided for @sharedByName.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by {name}'**
+  String sharedByName(String name);
+
+  /// No description provided for @sharedByMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared by a family member'**
+  String get sharedByMember;
+
+  /// No description provided for @shareFamilyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share {name} with your family?'**
+  String shareFamilyTitle(String name);
+
+  /// No description provided for @shareFamilyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in {circle} will see this code in their ZT Authenticator and can sign in with it. Your note and recovery codes stay with you.'**
+  String shareFamilyBody(String circle);
+
+  /// No description provided for @shareFamilyMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'In this circle: {names}'**
+  String shareFamilyMembers(String names);
+
+  /// No description provided for @shareFamilyPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with'**
+  String get shareFamilyPick;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @sharedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with {circle}'**
+  String sharedWith(String circle);
+
+  /// No description provided for @noFamilyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No family circle yet'**
+  String get noFamilyTitle;
+
+  /// No description provided for @noFamilyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a family circle in ZT Family, or join one, with this same account. Then you can share a code with it from here.'**
+  String get noFamilyBody;
+
+  /// No description provided for @noFamilyLocalBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing needs a Zero-Trust account. Your codes are kept on this phone only.'**
+  String get noFamilyLocalBody;
+
+  /// No description provided for @getFamilyApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Get ZT Family'**
+  String get getFamilyApp;
+
+  /// No description provided for @stopSharingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing {name}?'**
+  String stopSharingTitle(String name);
+
+  /// No description provided for @stopSharingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will disappear from your family\'s phones. Someone who already saw the key may have kept it: to be sure, set up two-step sign-in again at the service.'**
+  String get stopSharingBody;
+
+  /// No description provided for @stopSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get stopSharing;
+
+  /// No description provided for @stoppedSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer shared'**
+  String get stoppedSharing;
+
+  /// No description provided for @cantShareCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes that use a counter can\'t be shared: every phone would move the counter on its own.'**
+  String get cantShareCounter;
+
+  /// No description provided for @removeFromFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from family'**
+  String get removeFromFamily;
+
+  /// No description provided for @removeFromFamilyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from the family?'**
+  String removeFromFamilyTitle(String name);
+
+  /// No description provided for @removeFromFamilyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will disappear from every phone in the circle. The person who shared it keeps it in their own list.'**
+  String get removeFromFamilyBody;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @familyCodeWhoRemoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the person who shared this code, or an owner of the circle, can remove it.'**
+  String get familyCodeWhoRemoves;
+
+  /// No description provided for @couldNotShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach your family circle. Try again.'**
+  String get couldNotShare;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
