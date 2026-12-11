@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/accounts_store.dart';
+import '../data/family_codes.dart';
 import '../l10n/l10n.dart';
 import '../links/code_matcher.dart';
 import '../model/account.dart';
 import '../otp/otp.dart';
 import '../platform/device_bridge.dart';
 import 'common.dart';
+import 'family_sharing.dart';
 
 /// Shown instead of the home screen when this app was opened for a code,
 /// by ZT Keyboard (or another Zero-Trust app) or from Android's autofill
@@ -100,7 +102,9 @@ class _PickCodePageState extends ConsumerState<PickCodePage> {
       if (!ok || !mounted) return;
     }
     var chosen = account;
-    if (_remember && _request.knowsTarget) {
+    // A family code is the circle's: where it belongs is for the person
+    // who shared it to say.
+    if (_remember && _request.knowsTarget && account.family == null) {
       try {
         chosen = await ref
             .read(accountsRepositoryProvider)
@@ -116,7 +120,8 @@ class _PickCodePageState extends ConsumerState<PickCodePage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final theme = Theme.of(context);
-    final accounts = ref.watch(accountsProvider);
+    // The account's own codes, then the ones its family circle shares.
+    final accounts = ref.watch(codeSourcesProvider);
     final target = _request.targetName;
 
     final list = accounts.value;
@@ -178,7 +183,12 @@ class _PickCodePageState extends ConsumerState<PickCodePage> {
         key: Key('pick-${a.id}'),
         leading: AccountAvatar(a),
         title: Text(a.title),
-        subtitle: a.subtitle.isEmpty ? null : Text(a.subtitle),
+        subtitle: switch ((a.subtitle, a.family)) {
+          ('', null) => null,
+          (final s, null) => Text(s),
+          ('', final f?) => Text(sharedByText(context, f)),
+          (final s, final f?) => Text('$s · ${sharedByText(context, f)}'),
+        },
         onTap: () => _picked(a),
       );
       Widget header(String text) => Padding(

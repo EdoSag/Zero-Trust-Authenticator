@@ -565,4 +565,110 @@ class AppL10nHe extends AppL10n {
 
   @override
   String get ok => 'אישור';
+
+  @override
+  String get shareWithFamily => 'שיתוף עם המשפחה';
+
+  @override
+  String get stopSharingFamily => 'הפסקת השיתוף עם המשפחה';
+
+  @override
+  String get sharedWithFamily => 'משותף עם המשפחה';
+
+  @override
+  String get familyCircleUnnamed => 'מעגל משפחתי';
+
+  @override
+  String familyCodesHeader(String circle) {
+    return 'משותף ב$circle';
+  }
+
+  @override
+  String sharedByName(String name) {
+    return 'שותף על ידי $name';
+  }
+
+  @override
+  String get sharedByMember => 'שותף על ידי אחד מבני המשפחה';
+
+  @override
+  String shareFamilyTitle(String name) {
+    return 'לשתף את $name עם המשפחה?';
+  }
+
+  @override
+  String shareFamilyBody(String circle) {
+    return 'כל מי שנמצא ב$circle יראה את הקוד הזה ב-ZT Authenticator שלו ויוכל להתחבר איתו. ההערה וקודי השחזור נשארים רק אצלך.';
+  }
+
+  @override
+  String shareFamilyMembers(String names) {
+    return 'במעגל הזה: $names';
+  }
+
+  @override
+  String get shareFamilyPick => 'שיתוף עם';
+
+  @override
+  String get share => 'שיתוף';
+
+  @override
+  String sharedWith(String circle) {
+    return 'שותף עם $circle';
+  }
+
+  @override
+  String get noFamilyTitle => 'אין עדיין מעגל משפחתי';
+
+  @override
+  String get noFamilyBody =>
+      'יש ליצור מעגל משפחתי ב-ZT Family, או להצטרף לאחד, עם אותו חשבון. אחר כך אפשר לשתף איתו קוד מכאן.';
+
+  @override
+  String get noFamilyLocalBody =>
+      'שיתוף דורש חשבון Zero-Trust. הקודים שלך נשמרים רק בטלפון הזה.';
+
+  @override
+  String get getFamilyApp => 'להורדת ZT Family';
+
+  @override
+  String stopSharingTitle(String name) {
+    return 'להפסיק לשתף את $name?';
+  }
+
+  @override
+  String get stopSharingBody =>
+      'הקוד ייעלם מהטלפונים של המשפחה. מי שכבר ראה את המפתח אולי שמר אותו: כדי להיות בטוחים, יש להגדיר מחדש אימות דו-שלבי בשירות עצמו.';
+
+  @override
+  String get stopSharing => 'הפסקת השיתוף';
+
+  @override
+  String get stoppedSharing => 'השיתוף הופסק';
+
+  @override
+  String get cantShareCounter =>
+      'אי אפשר לשתף קודים שמבוססים על מונה: כל טלפון היה מקדם את המונה בנפרד.';
+
+  @override
+  String get removeFromFamily => 'הסרה מהמשפחה';
+
+  @override
+  String removeFromFamilyTitle(String name) {
+    return 'להסיר את $name מהמשפחה?';
+  }
+
+  @override
+  String get removeFromFamilyBody =>
+      'הקוד ייעלם מכל הטלפונים במעגל. מי ששיתף אותו ממשיך לראות אותו ברשימה שלו.';
+
+  @override
+  String get remove => 'הסרה';
+
+  @override
+  String get familyCodeWhoRemoves =>
+      'רק מי ששיתף את הקוד הזה, או אחד מבעלי המעגל, יכול להסיר אותו.';
+
+  @override
+  String get couldNotShare => 'לא הצלחנו להגיע למעגל המשפחתי. כדאי לנסות שוב.';
 }

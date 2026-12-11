@@ -7,13 +7,22 @@ import '../l10n/l10n.dart';
 import '../model/account.dart';
 import '../platform/device_bridge.dart';
 import 'common.dart';
+import 'family_sharing.dart';
 
 /// One account in the list: its name, the code right now and how long the
 /// code has left. A tap copies the code; a long press opens [onMenu].
 class AccountTile extends ConsumerStatefulWidget {
-  const AccountTile({super.key, required this.account, this.onMenu});
+  const AccountTile({
+    super.key,
+    required this.account,
+    this.shared = false,
+    this.onMenu,
+  });
 
   final Account account;
+
+  /// One of this account's own accounts that a family circle also sees.
+  final bool shared;
   final VoidCallback? onMenu;
 
   @override
@@ -51,6 +60,14 @@ class _AccountTileState extends ConsumerState<AccountTile> {
           ? l.copiedClears(settings.clipboardSeconds)
           : l.copied,
     );
+  }
+
+  /// The account's name there and, on a family code, who shared it.
+  String _subtitle(BuildContext context) {
+    final origin = _account.family;
+    if (origin == null) return _account.subtitle;
+    final by = sharedByText(context, origin);
+    return _account.subtitle.isEmpty ? by : '${_account.subtitle} · $by';
   }
 
   Future<void> _next() async {
@@ -123,11 +140,21 @@ class _AccountTileState extends ConsumerState<AccountTile> {
                           semanticLabel: l.pinned,
                         ),
                       ],
+                      if (widget.shared) ...[
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.family_restroom,
+                          key: Key('shared-${_account.id}'),
+                          size: 14,
+                          color: theme.colorScheme.onSurfaceVariant,
+                          semanticLabel: l.sharedWithFamily,
+                        ),
+                      ],
                     ],
                   ),
-                  if (_account.subtitle.isNotEmpty)
+                  if (_subtitle(context).isNotEmpty)
                     Text(
-                      _account.subtitle,
+                      _subtitle(context),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
