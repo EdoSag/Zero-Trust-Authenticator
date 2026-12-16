@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
-import 'package:zerotrust_authenticator/app/incoming_links.dart';
+import 'package:zerotrust_authenticator/links/account_links.dart';
 import 'package:zerotrust_authenticator/model/account.dart';
 import 'package:zerotrust_authenticator/otp/otp.dart';
 import 'package:zerotrust_authenticator/otp/otpauth.dart';
@@ -323,9 +323,9 @@ void main() {
   testWidgets('account links: asked before adding, one after the other', (
     tester,
   ) async {
-    addTearDown(IncomingLinks.takeAccountLinks);
-    await IncomingLinks.handle(
-      'otpauth://totp/Mail:me?secret=GEZDGNBVGY3TQOJQ&issuer=Mail',
+    addTearDown(AccountLinks.take);
+    AccountLinks.handle(
+      Uri.parse('otpauth://totp/Mail:me?secret=GEZDGNBVGY3TQOJQ&issuer=Mail'),
     );
     await tester.pumpWidget(app(const HomePage()));
     await tester.pumpAndSettle();
@@ -334,8 +334,8 @@ void main() {
     expect(repo.accounts, isEmpty);
 
     // A second link arrives while the first question is still open.
-    await IncomingLinks.handle(
-      'otpauth://totp/Shop:me?secret=MFRGGZDFMZTWQ2LK&issuer=Shop',
+    AccountLinks.handle(
+      Uri.parse('otpauth://totp/Shop:me?secret=MFRGGZDFMZTWQ2LK&issuer=Shop'),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add'));

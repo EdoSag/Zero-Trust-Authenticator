@@ -6,7 +6,7 @@ import '../links/code_matcher.dart';
 import '../platform/device_bridge.dart';
 import '../ui/home_page.dart';
 import '../ui/pick_code_page.dart';
-import 'incoming_links.dart';
+import 'authenticator_config.dart';
 
 /// The shared account gate ([ZtAccountGate]) around the Authenticator.
 ///
@@ -20,10 +20,15 @@ class AppGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ZtAccountGate(
-    emailRedirectTo: IncomingLinks.confirmed,
-    passwordResetRedirectTo: IncomingLinks.passwordReset,
-    home: (_) => const AuthenticatorHome(),
-  );
+        // The links in account emails (the core's ZtEmailLinks, started by
+        // ztRunApp): https://zerotrust.bz/auth/confirmed/ and
+        // https://zerotrust.bz/auth/authenticator/, as before.
+        emailRedirectTo: ZtEmailLinks.confirmed,
+        passwordResetRedirectTo: ZtEmailLinks.passwordResetFor(
+          authenticatorAppConfig.appId,
+        ),
+        home: (_) => const AuthenticatorHome(),
+      );
 }
 
 /// The Authenticator once unlocked: the account list, or, when ZT Keyboard
@@ -44,15 +49,16 @@ class _AuthenticatorHomeState extends ConsumerState<AuthenticatorHome> {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<CodeRequest?>(
-    future: _request,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      }
-      final request = snapshot.data;
-      return request == null
-          ? const HomePage()
-          : PickCodePage(request: request);
-    },
-  );
+        future: _request,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Scaffold(
+                body: Center(child: CircularProgressIndicator()));
+          }
+          final request = snapshot.data;
+          return request == null
+              ? const HomePage()
+              : PickCodePage(request: request);
+        },
+      );
 }

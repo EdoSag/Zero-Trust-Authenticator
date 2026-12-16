@@ -1,30 +1,23 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 import 'app/app_gate.dart';
 import 'app/authenticator_config.dart';
-import 'app/incoming_links.dart';
 import 'l10n/l10n.dart';
+import 'links/account_links.dart';
 import 'platform/files.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: '.env');
-  await Supabase.initialize(
-    url: dotenv.env['SUPABASE_URL']!,
-    publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
-  );
-  unawaited(IncomingLinks.listen());
-  // English or Hebrew, as picked in Settings, from the first frame.
-  await ZtLanguageController.preload();
-  runApp(
-    ProviderScope(
+/// The core's start (ztRunApp): the language picked in Settings, the
+/// account server, then the links that open the app before the first
+/// screen: those in account emails (ZtEmailLinks) and account links
+/// (`otpauth://…`, [AccountLinks]).
+Future<void> main() => ztRunApp(
+      config: authenticatorAppConfig,
+      beforeStart: () => dotenv.load(fileName: '.env'),
+      server: () => ZtServer.fromEnv(dotenv.env),
+      linkHandlers: const [AccountLinks.handle],
       overrides: [
-        ztAppConfigProvider.overrideWithValue(authenticatorAppConfig),
         // Settings, Backup: "Back up everything" and "Restore from a
         // backup" (every Zero-Trust app's data in one encrypted file).
         ztBackupFilesProvider.overrideWith((ref) {
@@ -39,40 +32,20 @@ Future<void> main() async {
           );
         }),
       ],
-      child: const ZeroTrustAuthenticatorApp(),
-    ),
-  );
-}
+      app: const ZeroTrustAuthenticatorApp(),
+    );
 
-class ZeroTrustAuthenticatorApp extends ConsumerWidget {
+class ZeroTrustAuthenticatorApp extends StatelessWidget {
   const ZeroTrustAuthenticatorApp({super.key, this.home = const AppGate()});
 
   final Widget home;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return ZtThemeBuilder(
-      builder: (context, theme, darkTheme, mode) => MaterialApp(
-        // On-device task switcher label; the store name is Zero-Trust Authenticator.
+  Widget build(BuildContext context) => ZtAppFrame(
+        // On-device task switcher label; the store name is Zero-Trust
+        // Authenticator.
         title: 'ZT Authenticator',
-        theme: theme,
-        darkTheme: darkTheme,
-        themeMode: mode,
-        // English (default) or Hebrew, from Settings → Appearance → Language.
-        locale: ref.watch(ztLanguageProvider),
-        supportedLocales: ZtLanguages.supported,
-        localizationsDelegates: const [
-          AppL10n.delegate,
-          ...ZtLanguages.delegates,
-        ],
-        home: ZtSignInHandoffScope(child: home),
-        // Any touch on any screen counts as activity for auto-lock.
-        builder: (BuildContext context, Widget? child) => Listener(
-          onPointerDown: (_) =>
-              ref.read(vaultControllerProvider.notifier).touch(),
-          child: child,
-        ),
-      ),
-    );
-  }
+        localizationsDelegates: const [AppL10n.delegate],
+        home: home,
+      );
 }

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../app/incoming_links.dart';
 import '../data/accounts_store.dart';
 import '../data/family_codes.dart';
 import '../l10n/l10n.dart';
+import '../links/account_links.dart';
 import '../model/account.dart';
 import '../otp/otpauth.dart';
 import '../platform/device_bridge.dart';
@@ -39,7 +39,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   void initState() {
     super.initState();
-    IncomingLinks.accountLinks.addListener(_offerLinks);
+    AccountLinks.waiting.addListener(_offerLinks);
     // The widget's scan button, pressed while the app was in the
     // background. After the frame: if coming back also locked the app,
     // this screen is gone by then and the next one picks it up.
@@ -86,7 +86,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   void dispose() {
     _lifecycle.dispose();
-    IncomingLinks.accountLinks.removeListener(_offerLinks);
+    AccountLinks.waiting.removeListener(_offerLinks);
     _search.dispose();
     super.dispose();
   }
@@ -100,7 +100,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       // Taken again after each batch: a link that arrives while a question
       // is on screen waits its turn instead of being left behind.
       while (mounted) {
-        final links = IncomingLinks.takeAccountLinks();
+        final links = AccountLinks.take();
         if (links.isEmpty) break;
         for (final link in links) {
           if (!mounted) return;
@@ -147,16 +147,17 @@ class _HomePageState extends ConsumerState<HomePage> {
           String title,
           String subtitle,
           VoidCallback action,
-        ) => ListTile(
-          key: Key(key),
-          leading: Icon(icon),
-          title: Text(title),
-          subtitle: Text(subtitle),
-          onTap: () {
-            Navigator.pop(sheet);
-            action();
-          },
-        );
+        ) =>
+            ListTile(
+              key: Key(key),
+              leading: Icon(icon),
+              title: Text(title),
+              subtitle: Text(subtitle),
+              onTap: () {
+                Navigator.pop(sheet);
+                action();
+              },
+            );
         return SafeArea(
           child: SingleChildScrollView(
             child: Column(
@@ -220,15 +221,16 @@ class _HomePageState extends ConsumerState<HomePage> {
           IconData icon,
           String title,
           VoidCallback action,
-        ) => ListTile(
-          key: Key(key),
-          leading: Icon(icon),
-          title: Text(title),
-          onTap: () {
-            Navigator.pop(sheet);
-            action();
-          },
-        );
+        ) =>
+            ListTile(
+              key: Key(key),
+              leading: Icon(icon),
+              title: Text(title),
+              onTap: () {
+                Navigator.pop(sheet);
+                action();
+              },
+            );
         return SafeArea(
           child: SingleChildScrollView(
             child: Column(
@@ -237,9 +239,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ListTile(
                   leading: AccountAvatar(account),
                   title: Text(account.title),
-                  subtitle: account.subtitle.isEmpty
-                      ? null
-                      : Text(account.subtitle),
+                  subtitle:
+                      account.subtitle.isEmpty ? null : Text(account.subtitle),
                 ),
                 const Divider(height: 1),
                 option(
@@ -412,8 +413,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   : ListView.separated(
                       padding: const EdgeInsets.only(bottom: 96),
                       itemCount: rows.length,
-                      separatorBuilder: (_, i) =>
-                          rows[i] is _FamilyHeader ||
+                      separatorBuilder: (_, i) => rows[i] is _FamilyHeader ||
                               rows[i + 1] is _FamilyHeader
                           ? const SizedBox.shrink()
                           : const Divider(height: 1, indent: 72),
@@ -493,14 +493,14 @@ class _GroupChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     Widget chip(String key, String label, String? id) => Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: ChoiceChip(
-        key: Key(key),
-        label: Text(label),
-        selected: selected == id,
-        onSelected: (_) => onSelected(id),
-      ),
-    );
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: ChoiceChip(
+            key: Key(key),
+            label: Text(label),
+            selected: selected == id,
+            onSelected: (_) => onSelected(id),
+          ),
+        );
     return SizedBox(
       height: 56,
       child: ListView(
