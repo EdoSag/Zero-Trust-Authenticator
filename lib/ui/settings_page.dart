@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 import '../app/authenticator_settings.dart';
@@ -21,32 +20,115 @@ class AuthenticatorSettingsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     return ZtSettingsPage(
       showSyncStatus: true,
       onSignedOut: () => Navigator.of(context).popUntil((r) => r.isFirst),
-      onOpenUrl: (url) => launchUrl(url, mode: LaunchMode.externalApplication),
       privacyPolicyUrl: Uri.parse('https://zerotrust.bz/privacy'),
       termsUrl: Uri.parse('https://zerotrust.bz/terms'),
       supportUrl: Uri.parse('https://zerotrust.bz/support'),
       // "Export my data": every account as readable files, after a warning
       // and the fingerprint or password. For leaving, not for backups.
-      onDataExported: (file, _) => ref
-          .read(vaultControllerProvider.notifier)
-          .whileShowingSystemUi(
-            () => SharePlus.instance.share(
-              ShareParams(files: [XFile(file.path)]),
+      onDataExported: (file, _) =>
+          ref.read(vaultControllerProvider.notifier).whileShowingSystemUi(
+                () => SharePlus.instance.share(
+                  ShareParams(files: [XFile(file.path)]),
+                ),
+              ),
+      // The app's own rows stay on the settings home under the app's name,
+      // as before, and search finds them.
+      groups: [
+        ZtSettingsGroup(
+          id: 'authenticator',
+          icon: Icons.pin_outlined,
+          title: l.appTitle,
+          inline: true,
+          rows: [
+            ZtSettingsRow(
+              title: l.hideCodes,
+              subtitle: l.hideCodesHint,
+              child: const HideCodesRow(),
             ),
-          ),
-      appSection: const [AppSettingsRows()],
-      backupSection: const [BackupSettingsRows()],
+            ZtSettingsRow(
+              title: l.clearClipboard,
+              child: const ClearClipboardRow(),
+            ),
+            // Hides itself on a phone without autofill, so search leaves
+            // it out.
+            const ZtSettingsRow.plain(AutofillSettingRow()),
+            ZtSettingsRow(
+              title: l.groups,
+              subtitle: l.groupsHint,
+              child: const GroupsRow(),
+            ),
+            ZtSettingsRow(
+              title: l.checkClock,
+              subtitle: l.checkClockHint,
+              child: const ClockCheckRow(),
+            ),
+            ZtSettingsRow(title: l.trash, child: const TrashRow()),
+          ],
+        ),
+      ],
+      backupRows: [
+        ZtSettingsRow(
+          title: l.exportTitle,
+          subtitle: l.exportHint,
+          child: const ExportBackupRow(),
+        ),
+        ZtSettingsRow(
+          title: l.importTitle,
+          subtitle: l.importHint,
+          child: const ImportRow(),
+        ),
+      ],
     );
   }
 }
 
-/// The Authenticator's own rows: hide codes, clear the clipboard, codes in
-/// other apps (autofill), groups, the clock check, trash.
-class AppSettingsRows extends ConsumerWidget {
+/// The Authenticator's own rows, in the order the settings home shows
+/// them: hide codes, clear the clipboard, codes in other apps (autofill),
+/// groups, the clock check, trash.
+class AppSettingsRows extends StatelessWidget {
   const AppSettingsRows({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          HideCodesRow(),
+          ClearClipboardRow(),
+          AutofillSettingRow(),
+          GroupsRow(),
+          ClockCheckRow(),
+          TrashRow(),
+        ],
+      );
+}
+
+/// Codes show as dots until one is tapped.
+class HideCodesRow extends ConsumerWidget {
+  const HideCodesRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final settings = ref.watch(authenticatorSettingsProvider);
+    return SwitchListTile(
+      key: const Key('setting-hide-codes'),
+      secondary: const Icon(Icons.visibility_off_outlined),
+      title: Text(l.hideCodes),
+      subtitle: Text(l.hideCodesHint),
+      value: settings.hideCodes,
+      onChanged: (on) =>
+          ref.read(authenticatorSettingsProvider.notifier).setHideCodes(on),
+    );
+  }
+}
+
+/// How soon a copied code is cleared from the clipboard.
+class ClearClipboardRow extends ConsumerWidget {
+  const ClearClipboardRow({super.key});
 
   Future<void> _pickClipboard(BuildContext context, WidgetRef ref) async {
     final l = context.l10n;
@@ -79,53 +161,53 @@ class AppSettingsRows extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    final settings = ref.watch(authenticatorSettingsProvider);
-    final trashed = ref.watch(trashedAccountsProvider).length;
+    final seconds = ref.watch(authenticatorSettingsProvider).clipboardSeconds;
+    return ListTile(
+      key: const Key('setting-clipboard'),
+      leading: const Icon(Icons.content_paste_off_outlined),
+      title: Text(l.clearClipboard),
+      subtitle: Text(seconds == 0 ? l.never : l.afterSeconds(seconds)),
+      onTap: () => _pickClipboard(context, ref),
+    );
+  }
+}
+
+/// The groups the accounts are sorted into.
+class GroupsRow extends ConsumerWidget {
+  const GroupsRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final groups = ref.watch(groupsProvider).value?.length ?? 0;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SwitchListTile(
-          key: const Key('setting-hide-codes'),
-          secondary: const Icon(Icons.visibility_off_outlined),
-          title: Text(l.hideCodes),
-          subtitle: Text(l.hideCodesHint),
-          value: settings.hideCodes,
-          onChanged: (on) =>
-              ref.read(authenticatorSettingsProvider.notifier).setHideCodes(on),
-        ),
-        ListTile(
-          key: const Key('setting-clipboard'),
-          leading: const Icon(Icons.content_paste_off_outlined),
-          title: Text(l.clearClipboard),
-          subtitle: Text(
-            settings.clipboardSeconds == 0
-                ? l.never
-                : l.afterSeconds(settings.clipboardSeconds),
-          ),
-          onTap: () => _pickClipboard(context, ref),
-        ),
-        const AutofillSettingRow(),
-        ListTile(
-          key: const Key('setting-groups'),
-          leading: const Icon(Icons.folder_outlined),
-          title: Text(l.groups),
-          subtitle: Text(groups == 0 ? l.groupsHint : l.groupsCount(groups)),
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const GroupsPage())),
-        ),
-        const ClockCheckRow(),
-        ListTile(
-          key: const Key('setting-trash'),
-          leading: const Icon(Icons.delete_outline),
-          title: Text(l.trash),
-          subtitle: Text(trashed == 0 ? l.trashEmpty : l.trashCount(trashed)),
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const TrashPage())),
-        ),
-      ],
+    return ListTile(
+      key: const Key('setting-groups'),
+      leading: const Icon(Icons.folder_outlined),
+      title: Text(l.groups),
+      subtitle: Text(groups == 0 ? l.groupsHint : l.groupsCount(groups)),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const GroupsPage())),
+    );
+  }
+}
+
+/// The accounts put in the trash.
+class TrashRow extends ConsumerWidget {
+  const TrashRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final trashed = ref.watch(trashedAccountsProvider).length;
+    return ListTile(
+      key: const Key('setting-trash'),
+      leading: const Icon(Icons.delete_outline),
+      title: Text(l.trash),
+      subtitle: Text(trashed == 0 ? l.trashEmpty : l.trashCount(trashed)),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const TrashPage())),
     );
   }
 }
@@ -260,34 +342,51 @@ class _ClockCheckRowState extends ConsumerState<ClockCheckRow> {
   }
 }
 
-/// The Authenticator's rows under Backup: its own encrypted backup file,
-/// and import from other authenticator apps.
-class BackupSettingsRows extends ConsumerWidget {
+/// The Authenticator's rows under Backup, in the order the Backup page
+/// shows them: its own encrypted backup file, and import from other
+/// authenticator apps.
+class BackupSettingsRows extends StatelessWidget {
   const BackupSettingsRows({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [ExportBackupRow(), ImportRow()],
+      );
+}
+
+/// The Authenticator's own encrypted backup file.
+class ExportBackupRow extends ConsumerWidget {
+  const ExportBackupRow({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ListTile(
-          key: const Key('setting-export'),
-          leading: const Icon(Icons.lock_outline),
-          title: Text(l.exportTitle),
-          subtitle: Text(l.exportHint),
-          onTap: () => exportBackup(context, ref),
-        ),
-        ListTile(
-          key: const Key('setting-import'),
-          leading: const Icon(Icons.move_down_outlined),
-          title: Text(l.importTitle),
-          subtitle: Text(l.importHint),
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => const ImportPage())),
-        ),
-      ],
+    return ListTile(
+      key: const Key('setting-export'),
+      leading: const Icon(Icons.lock_outline),
+      title: Text(l.exportTitle),
+      subtitle: Text(l.exportHint),
+      onTap: () => exportBackup(context, ref),
+    );
+  }
+}
+
+/// Import from other authenticator apps.
+class ImportRow extends StatelessWidget {
+  const ImportRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return ListTile(
+      key: const Key('setting-import'),
+      leading: const Icon(Icons.move_down_outlined),
+      title: Text(l.importTitle),
+      subtitle: Text(l.importHint),
+      onTap: () => Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => const ImportPage())),
     );
   }
 }

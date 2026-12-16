@@ -37,9 +37,9 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Links are handled by the app's own code (app_links, see
-                 IncomingLinks), not Flutter's router: AppGate has no route
-                 for them. -->
+            <!-- Links are handled by the app's own code (app_links, through
+                 the core's ZtEmailLinks and AccountLinks), not Flutter's
+                 router: AppGate has no route for them. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
             <!-- Password-reset emails: https://zerotrust.bz/auth/authenticator/?code=… -->
             <intent-filter android:autoVerify="true">
