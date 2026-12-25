@@ -10,11 +10,7 @@ package dev.sagron.zerotrustauthenticator
  * the suggestion the user tapped.
  */
 class AutofillCodeActivity : CodeActivity() {
-    override fun askedForCode(): Boolean = true
-
-    override fun askerAllowed(): Boolean = true
-
-    override fun readRequest(): Map<String, String?> = CodeAutofill.request(this, intent)
+    override fun takeCodeRequest(): Map<String, String?> = CodeAutofill.request(this, intent)
 
     override fun deliver(code: String?, validUntil: Long?) =
         CodeAutofill.answer(this, intent, code)

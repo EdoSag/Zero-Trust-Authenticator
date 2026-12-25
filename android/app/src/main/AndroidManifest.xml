@@ -61,7 +61,7 @@
             <!-- ZT Keyboard's code chip: the keyboard opens this app to get
                  the code for the field being typed in. MainActivity only
                  answers a caller signed with this app's own key (see
-                 CodePick). -->
+                 ZtKeyboardPick in Core's zt_keyboard_pick). -->
             <intent-filter>
                 <action android:name="bz.zerotrust.action.PICK_TEXT"/>
                 <category android:name="android.intent.category.DEFAULT"/>

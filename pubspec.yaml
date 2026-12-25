@@ -24,7 +24,29 @@ dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zero_trust_core
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev for release D, not a release
+  # The ZT Family circle reader and publisher (codes shared with a family
+  # circle). Same commit as zero_trust_core.
+  zt_sharing_ui:
+    git:
+      url: https://github.com/EdoSag/Zero-Trust-Core.git
+      path: packages/zt_sharing_ui
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev for release D, not a release
+  # The suite's QR scan page (ZXing, no Google services) and the reader for
+  # a QR code in a picked picture. Same commit as zero_trust_core.
+  zt_qr_scan:
+    git:
+      url: https://github.com/EdoSag/Zero-Trust-Core.git
+      path: packages/zt_qr_scan
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev for release D, not a release
+  # ZT Keyboard's code chip: who may ask and the request and answer
+  # (Android side; the code page stays the app's). Same commit as
+  # zero_trust_core.
+  zt_keyboard_pick:
+    git:
+      url: https://github.com/EdoSag/Zero-Trust-Core.git
+      path: packages/zt_keyboard_pick
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev for release D, not a release
   flutter_riverpod: ^3.5.0
   supabase_flutter: ^2.9.0
   flutter_dotenv: ^6.0.1
@@ -36,16 +58,10 @@ dependencies:
   crypto: ^3.0.6
   # scrypt, to open an encrypted Aegis backup (pure Dart).
   pointycastle: ^4.0.0
-  # Scans a QR code with the camera (ZXing, no Google services), the same
-  # scanner the suite's sharing screens use.
-  qr_code_scanner_plus: ">=2.1.2 <2.2.0"
   # Shows one account as a QR code, to move it to another app.
   qr_flutter: ^4.1.0
   # Picks a backup file, or a picture of a QR code, to import.
   file_picker: ^13.3.2
-  # Reads a QR code out of a picked picture (pure Dart).
-  zxing2: ^0.2.4
-  image: ^4.13.1
   # Hands an exported backup file to the system share sheet.
   share_plus: ^13.3.1
 
@@ -56,7 +72,7 @@ dev_dependencies:
     git:
       url: https://github.com/EdoSag/Zero-Trust-Core.git
       path: packages/zt_release_checks
-      ref: 53597a6f53a449e4e6d877410ae1b3071868a85b  # v1.4.0
+      ref: f96b1b04ff4959ab101ac30c538e87c3298838c2  # Core Dev for release D, not a release
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0

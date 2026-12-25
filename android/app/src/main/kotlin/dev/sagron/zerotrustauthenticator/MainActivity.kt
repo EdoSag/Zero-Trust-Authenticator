@@ -2,11 +2,12 @@ package dev.sagron.zerotrustauthenticator
 
 import android.content.Intent
 import android.os.Bundle
+import dev.sagron.zt_keyboard_pick.ZtKeyboardPick
 
 /**
  * The app as opened from the launcher, from a link, from the home screen
- * widget or the Quick Settings tile, or by ZT Keyboard's code chip (see
- * [CodePick]).
+ * widget or the Quick Settings tile, or by ZT Keyboard's code chip (Core's
+ * zt_keyboard_pick, [ZtKeyboardPick]).
  */
 class MainActivity : CodeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,14 +30,29 @@ class MainActivity : CodeActivity() {
         return "scan"
     }
 
-    override fun askedForCode(): Boolean = CodePick.isPick(intent)
+    /**
+     * ZT Keyboard's code chip, or any `PICK_TEXT` (a code is the only text
+     * this app hands out, so the keyboard's general "Insert from ZT apps"
+     * key gets the same picker). Only another Zero-Trust app, signed with
+     * this app's key, may ask ([ZtKeyboardPick.onCreate] checks it with the
+     * core's `ZtSameSigner`); anyone else is answered nothing and the screen
+     * closes before anything is shown.
+     */
+    override fun takeCodeRequest(): Map<String, String?>? {
+        if (!ZtKeyboardPick.onCreate(this)) return null
+        val request = ZtKeyboardPick.request(this) ?: return null
+        return mapOf(
+            "source" to "keyboard",
+            "package" to request["forPackage"] as String?,
+            "domain" to request["forDomain"] as String?,
+            "appLabel" to request["forAppLabel"] as String?,
+        )
+    }
 
-    override fun askerAllowed(): Boolean = CodePick.callerAllowed(this)
-
-    override fun readRequest(): Map<String, String?> = CodePick.request(this, intent)
-
-    override fun deliver(code: String?, validUntil: Long?) =
-        CodePick.answer(this, code, validUntil)
+    /** The code and when it stops working; nothing else goes back. */
+    override fun deliver(code: String?, validUntil: Long?) {
+        ZtKeyboardPick.answer(this, code, validUntil?.let { mapOf("validUntil" to it) })
+    }
 
     companion object {
         /** Opens the QR scanner (after unlocking). Harmless from anyone. */

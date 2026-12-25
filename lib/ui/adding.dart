@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zt_qr_scan/zt_qr_scan.dart';
 
 import '../data/accounts_store.dart';
 import '../l10n/l10n.dart';
@@ -63,7 +64,7 @@ Future<void> pickPictureAndAdd(BuildContext context, WidgetRef ref) async {
   final l = context.l10n;
   final picked = await ref.read(filesProvider).pick(image: true);
   if (picked == null || !context.mounted) return;
-  final text = await readQrFromImage(picked.$2);
+  final text = await ztReadQrFromPicture(picked.$2);
   if (!context.mounted) return;
   if (text == null) {
     showSnack(context, l.noQrInPicture);

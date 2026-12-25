@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
+import 'package:zt_sharing_ui/zt_sharing_ui.dart';
 
 import '../model/account.dart';
 import 'accounts_store.dart';
@@ -150,35 +151,21 @@ FamilyCircle readFamilyCircle(
   );
 }
 
-/// Bumped after every local write to a family circle, so screens update at
-/// once even offline.
-final familyRevisionProvider = NotifierProvider<FamilyRevision, int>(
-  FamilyRevision.new,
-);
-
-class FamilyRevision extends Notifier<int> {
-  @override
-  int build() => 0;
-  void bump() => state++;
-}
-
-/// The account's family circles this phone can open, with their codes.
-/// Empty while locked, in a vault kept on this device only, or with no
-/// circle (or no ZT Family) on the account.
+/// The account's family circles this phone can open, with their codes:
+/// the suite's shared circle list (`ztFamilyCirclesProvider`), read again
+/// after every write made through the shared publisher, even offline.
+/// Empty while locked (without opening the family spaces), in a vault kept
+/// on this device only, or with no circle (or no ZT Family) on the account.
 final familyCirclesProvider = FutureProvider<List<FamilyCircle>>((ref) async {
-  ref.watch(familyRevisionProvider);
-  // Locked: nothing to open (and no family spaces to start watching).
-  if (ref.watch(vaultControllerProvider) is! VaultUnlocked) return const [];
-  final circles = ref.watch(ztFamilySpacesProvider);
+  final circles = await ref.watch(ztFamilyCirclesProvider.future);
   return [
-    for (final e in circles.entries)
-      if (e.space case final space?)
-        readFamilyCircle(
-          e.info.id,
-          await space.store.all(),
-          memberNames: {for (final m in space.members) m.userId: m.name},
-          isAdmin: space.isAdmin,
-        ),
+    for (final c in circles)
+      readFamilyCircle(
+        c.spaceId,
+        c.items,
+        memberNames: c.memberNames,
+        isAdmin: c.isAdmin,
+      ),
   ];
 });
 
@@ -218,10 +205,12 @@ final familyAccountsProvider = Provider<List<Account>>((ref) {
 });
 
 /// Whether the family circles are still being opened: until they are,
-/// nobody can tell which codes the family shares.
+/// nobody can tell which codes the family shares. The suite's rule
+/// (`ztFamilyLoadingProvider`), and until this app has read its codes out
+/// of them.
 final familyLoadingProvider = Provider<bool>((ref) {
+  if (ref.watch(ztFamilyLoadingProvider)) return true;
   if (ref.watch(vaultControllerProvider) is! VaultUnlocked) return false;
-  if (ref.watch(ztFamilySpacesProvider.select((s) => s.loading))) return true;
   final circles = ref.watch(familyCirclesProvider);
   return !circles.hasValue && !circles.hasError;
 });
@@ -238,16 +227,24 @@ final codeSourcesProvider = Provider<AsyncValue<List<Account>>>((ref) {
 final familyCodesProvider = Provider<FamilyCodes>((ref) => FamilyCodes(ref));
 
 /// Shares accounts with a family circle and keeps the circle's copies in
-/// step with the accounts they came from.
+/// step with the accounts they came from. Every write goes through the
+/// suite's family publisher (`ztFamilyPublisherProvider`), which writes
+/// nothing while the vault is locked and has the circles read again after
+/// each write.
 class FamilyCodes {
   FamilyCodes(this._ref);
   final Ref _ref;
 
+  ZtFamilyPublisher get _publisher => _ref.read(ztFamilyPublisherProvider);
+
   /// The open circles, by space id. Empty while locked or with no circle.
-  Map<String, SharedSpace> get _circles => {
-    for (final e in _ref.read(ztFamilySpacesProvider).entries)
-      if (e.space case final space?) e.info.id: space,
-  };
+  Map<String, SharedSpace> get _circles {
+    if (_ref.read(vaultControllerProvider) is! VaultUnlocked) return const {};
+    return {
+      for (final e in _ref.read(ztFamilySpacesProvider).entries)
+        if (e.space case final space?) e.info.id: space,
+    };
+  }
 
   /// The circles holding a copy of the account [accountId].
   Future<List<(String, Map<String, Object?>)>> _copies(String accountId) async {
@@ -271,28 +268,20 @@ class FamilyCodes {
     if (me == null || !_circles.containsKey(spaceId)) {
       throw StateError('Family circle not open');
     }
-    await _ref
-        .read(ztFamilySpacesProvider.notifier)
-        .save(
-          spaceId,
-          familyCodeItemId(account.id),
-          familyCodeJson(account, sharedBy: me),
-        );
-    _ref.read(familyRevisionProvider.notifier).bump();
+    await _publisher.save(
+      spaceId,
+      familyCodeItemId(account.id),
+      familyCodeJson(account, sharedBy: me),
+    );
   }
 
   /// Takes the code [accountId] out of [spaceId], or out of every circle
   /// it is in. The other members stop seeing it at their next sync.
   Future<void> stopSharing(String accountId, {String? spaceId}) async {
-    var changed = false;
     for (final (circle, _) in await _copies(accountId)) {
       if (spaceId != null && circle != spaceId) continue;
-      await _ref
-          .read(ztFamilySpacesProvider.notifier)
-          .delete(circle, familyCodeItemId(accountId));
-      changed = true;
+      await _publisher.delete(circle, familyCodeItemId(accountId));
     }
-    if (changed) _ref.read(familyRevisionProvider.notifier).bump();
   }
 
   /// Brings the circles in step with this account's own [accounts]: a
@@ -315,24 +304,19 @@ class FamilyCodes {
     final copies = await _copies(account.id);
     if (copies.isEmpty) return;
     if (!canShareWithFamily(account)) return stopSharing(account.id);
-    var changed = false;
     for (final (circle, json) in copies) {
       if (familyCodeUpToDate(json, account)) continue;
       final by = json['by'];
-      await _ref
-          .read(ztFamilySpacesProvider.notifier)
-          .save(
-            circle,
-            familyCodeItemId(account.id),
-            familyCodeJson(
-              account,
-              sharedBy: by is String && by.isNotEmpty
-                  ? by
-                  : _ref.read(familyMyUserIdProvider) ?? '',
-            ),
-          );
-      changed = true;
+      await _publisher.save(
+        circle,
+        familyCodeItemId(account.id),
+        familyCodeJson(
+          account,
+          sharedBy: by is String && by.isNotEmpty
+              ? by
+              : _ref.read(familyMyUserIdProvider) ?? '',
+        ),
+      );
     }
-    if (changed) _ref.read(familyRevisionProvider.notifier).bump();
   }
 }
