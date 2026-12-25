@@ -59,6 +59,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('Scan a QR code'), findsOneWidget);

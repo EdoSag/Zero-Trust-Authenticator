@@ -47,6 +47,12 @@ class _UnlockedVault extends VaultController {
   VaultState build() => VaultUnlocked(appKey: Uint8List(32));
 }
 
+/// A locked vault, without the app's settings behind it.
+class _LockedVault extends VaultController {
+  @override
+  VaultState build() => const VaultLocked();
+}
+
 Uint8List _dek(int seed) =>
     Uint8List.fromList(List<int>.generate(32, (i) => (seed * 7 + i) & 0xff));
 
@@ -327,8 +333,9 @@ void main() {
         overrides: [
           ztFamilySharedSpacesProvider.overrideWith((ref) async => a.circles),
           familyMyUserIdProvider.overrideWithValue(alice),
-          if (unlocked)
-            vaultControllerProvider.overrideWith(_UnlockedVault.new),
+          vaultControllerProvider.overrideWith(
+            unlocked ? _UnlockedVault.new : _LockedVault.new,
+          ),
         ],
       );
       addTearDown(container.dispose);
