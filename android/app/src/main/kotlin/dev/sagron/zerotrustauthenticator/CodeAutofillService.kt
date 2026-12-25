@@ -18,6 +18,7 @@ import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
 import androidx.autofill.inline.UiVersions
 import androidx.autofill.inline.v1.InlineSuggestionUi
+import bz.zerotrust.core.ZtIntents
 
 /**
  * Android autofill for one-time codes, for people who turn it on in
@@ -58,8 +59,8 @@ class CodeAutofillService : AutofillService() {
         val field = CodeFields.find(structure) ?: return null
 
         val open = Intent(this, AutofillCodeActivity::class.java)
-            .putExtra(CodePick.EXTRA_FOR_PACKAGE, forPackage)
-            .putExtra(CodePick.EXTRA_FOR_DOMAIN, field.domain)
+            .putExtra(ZtIntents.EXTRA_FOR_PACKAGE, forPackage)
+            .putExtra(ZtIntents.EXTRA_FOR_DOMAIN, field.domain)
             .putParcelableArrayListExtra(CodeAutofill.EXTRA_FIELDS, ArrayList(field.ids))
         // Mutable: Android adds what it needs to fill the answer in.
         val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0

@@ -28,14 +28,13 @@ abstract class CodeActivity : FlutterFragmentActivity() {
      */
     protected var startAction: String? = null
 
-    /** Whether this screen was opened to hand a code back. */
-    protected abstract fun askedForCode(): Boolean
-
-    /** Whether whoever opened it may have one. */
-    protected abstract fun askerAllowed(): Boolean
-
-    /** What the Dart side is told about the request. */
-    protected abstract fun readRequest(): Map<String, String?>
+    /**
+     * Called from [onCreate], after `super.onCreate`: what the Dart side is
+     * told about the code request this screen was opened with, or null when
+     * there is none. A request from someone who may not have a code is
+     * answered "nothing" here and the screen closes; also null.
+     */
+    protected abstract fun takeCodeRequest(): Map<String, String?>?
 
     /** Hands [code] back (null declines) and closes the screen. */
     protected abstract fun deliver(code: String?, validUntil: Long?)
@@ -47,13 +46,11 @@ abstract class CodeActivity : FlutterFragmentActivity() {
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE,
         )
-        // A code request is only honoured here, where Android names the app
-        // that is waiting for the answer, never in onNewIntent.
-        val asked = askedForCode()
-        val allowed = asked && askerAllowed()
-        if (allowed) codeRequest = readRequest()
         super.onCreate(savedInstanceState)
-        if (asked && !allowed) deliver(null, null)
+        // A code request is only honoured here, where Android names the app
+        // that is waiting for the answer, never in onNewIntent. The Dart side
+        // asks for it only once the vault is unlocked, after this returns.
+        codeRequest = takeCodeRequest()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

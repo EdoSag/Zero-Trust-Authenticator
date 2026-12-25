@@ -7,6 +7,7 @@ import android.view.autofill.AutofillId
 import android.view.autofill.AutofillManager
 import android.view.autofill.AutofillValue
 import android.widget.RemoteViews
+import bz.zerotrust.core.ZtIntents
 
 /**
  * The autofill side of handing a code back: what [AutofillCodeActivity] was
@@ -21,15 +22,24 @@ object CodeAutofill {
         intent.getParcelableArrayListExtra<AutofillId>(EXTRA_FIELDS).orEmpty()
 
     fun request(activity: Activity, intent: Intent): Map<String, String?> {
-        val forPackage = intent.getStringExtra(CodePick.EXTRA_FOR_PACKAGE)
+        val forPackage = intent.getStringExtra(ZtIntents.EXTRA_FOR_PACKAGE)
         return mapOf(
             // The site is what the other app says it is showing. The Dart
             // side believes it from browsers only.
             "source" to "autofill",
             "package" to forPackage,
-            "domain" to intent.getStringExtra(CodePick.EXTRA_FOR_DOMAIN),
-            "appLabel" to forPackage?.let { CodePick.appLabel(activity, it) },
+            "domain" to intent.getStringExtra(ZtIntents.EXTRA_FOR_DOMAIN),
+            "appLabel" to forPackage?.let { appLabel(activity, it) },
         )
+    }
+
+    /** The app's name as the launcher shows it, or null when it can't be read. */
+    private fun appLabel(activity: Activity, packageName: String): String? = try {
+        val manager = activity.packageManager
+        manager.getApplicationLabel(manager.getApplicationInfo(packageName, 0))
+            .toString().trim().takeIf { it.isNotEmpty() }
+    } catch (error: Exception) {
+        null
     }
 
     @Suppress("DEPRECATION")

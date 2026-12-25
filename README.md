@@ -121,8 +121,9 @@ Settings > Appearance > Language.
 `MainActivity` answers `bz.zerotrust.action.PICK_TEXT` with the category
 `bz.zerotrust.category.ONE_TIME_CODE`:
 
-- Only for a caller signed with this app's own key (`CodePick.kt`), and only
-  when it opened the screen for an answer (never from `onNewIntent`).
+- Only for another app signed with this app's own key (Core's
+  `zt_keyboard_pick`, `ZtKeyboardPick.onCreate` from `CodeActivity`), and
+  only when it opened the screen for an answer (never from `onNewIntent`).
 - Asked with `bz.zerotrust.extra.FOR_PACKAGE` (the app being typed into) and,
   when known, `bz.zerotrust.extra.FOR_DOMAIN` (the site).
 - Answers `bz.zerotrust.extra.TEXT` (digits only) and

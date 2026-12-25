@@ -40,6 +40,13 @@ const bank = Account(
   order: 2,
 );
 
+/// An unlocked vault, without a key store: the circles and the shared
+/// publisher write only while unlocked.
+class _UnlockedVault extends VaultController {
+  @override
+  VaultState build() => VaultUnlocked(appKey: Uint8List(32));
+}
+
 Uint8List _dek(int seed) =>
     Uint8List.fromList(List<int>.generate(32, (i) => (seed * 7 + i) & 0xff));
 
@@ -264,6 +271,7 @@ void main() {
         overrides: [
           ztFamilySharedSpacesProvider.overrideWith((ref) async => a.circles),
           familyMyUserIdProvider.overrideWithValue(alice),
+          vaultControllerProvider.overrideWith(_UnlockedVault.new),
         ],
       );
       addTearDown(container.dispose);
@@ -309,6 +317,51 @@ void main() {
       expect((await b.read(spaceId)).codes, isEmpty);
     },
   );
+
+  test('this phone\'s list shows a share at once, and a locked vault '
+      'shows and writes nothing', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final (a, _, spaceId) = await _family();
+    ProviderContainer phone({required bool unlocked}) {
+      final container = ProviderContainer(
+        overrides: [
+          ztFamilySharedSpacesProvider.overrideWith((ref) async => a.circles),
+          familyMyUserIdProvider.overrideWithValue(alice),
+          if (unlocked)
+            vaultControllerProvider.overrideWith(_UnlockedVault.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(ztFamilySpacesProvider, (_, _) {});
+      container.listen(familyCirclesProvider, (_, _) {});
+      return container;
+    }
+
+    final open = phone(unlocked: true);
+    await open.read(ztFamilySharedSpacesProvider.future);
+    await open.read(ztFamilySpacesProvider.notifier).refresh();
+    final before = await open.read(familyCirclesProvider.future);
+    expect(before.single.codes, isEmpty);
+    await open.read(familyCodesProvider).share(netflix, spaceId);
+    // Read again after the write, without waiting for a sync.
+    final circles = await open.read(familyCirclesProvider.future);
+    expect(circles.single.name, 'Sagron family');
+    expect(circles.single.codes.single.title, 'Netflix');
+
+    final locked = phone(unlocked: false);
+    expect(await locked.read(familyCirclesProvider.future), isEmpty);
+    expect(locked.read(familyLoadingProvider), isFalse);
+    await expectLater(
+      locked
+          .read(familyCodesProvider)
+          .share(bank.copyWith(type: OtpType.totp), spaceId),
+      throwsStateError,
+    );
+    await locked.read(familyCodesProvider).stopSharing(netflix.id);
+    final store = (await a.circles.open(spaceId)).store;
+    expect((await store.get(familyCodeItemId('nf')))?.deleted, isFalse);
+    expect(await store.get(familyCodeItemId('bank')), isNull);
+  });
 
   testWidgets('home: the family\'s codes under their circle, after my own', (
     tester,
@@ -456,6 +509,7 @@ void main() {
         overrides: [
           ztFamilySharedSpacesProvider.overrideWith((ref) async => a.circles),
           familyMyUserIdProvider.overrideWithValue(alice),
+          vaultControllerProvider.overrideWith(_UnlockedVault.new),
         ],
       );
       addTearDown(container.dispose);
